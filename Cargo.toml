@@ -1,0 +1,13 @@
+[package]
+name = "ansistrip-cli"
+version = "0.1.0"
+edition = "2021"
+authors = ["etotechnic"]
+description = "Strip ANSI escape sequences from logs and count them."
+license = "MIT"
+
+[dependencies]
+
+[[bin]]
+name = "ansistrip"
+path = "src/main.rs"
