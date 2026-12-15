@@ -130,3 +130,49 @@ pub fn strip_slice(input: &[u8]) -> (Vec<u8>, Counts) {
     let counts = scanner.finish();
     (out, counts)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removes_sgr_sequences() {
+        let (text, counts) = strip_slice(b"\x1b[31merror\x1b[0m");
+        assert_eq!(String::from_utf8(text).unwrap(), "error");
+        assert_eq!(counts.sequences, 2);
+    }
+
+    #[test]
+    fn keeps_plain_text() {
+        let (text, counts) = strip_slice(b"plain log line");
+        assert_eq!(String::from_utf8(text).unwrap(), "plain log line");
+        assert_eq!(counts.sequences, 0);
+        assert_eq!(counts.bytes_removed, 0);
+    }
+
+    #[test]
+    fn splits_across_chunks() {
+        let mut scanner = Scanner::new();
+        let mut out = Vec::new();
+        scanner.push(b"a\x1b[3", &mut out);
+        assert!(scanner.in_sequence());
+        scanner.push(b"1mb", &mut out);
+        let counts = scanner.finish();
+        assert_eq!(String::from_utf8(out).unwrap(), "ab");
+        assert_eq!(counts.sequences, 1);
+    }
+
+    #[test]
+    fn reports_unterminated_tail() {
+        let (_, counts) = strip_slice(b"tail\x1b[");
+        assert_eq!(counts.unterminated, 1);
+        assert_eq!(counts.sequences, 0);
+    }
+
+    #[test]
+    fn handles_osc_title() {
+        let (text, counts) = strip_slice(b"\x1b]0;title\x07body");
+        assert_eq!(String::from_utf8(text).unwrap(), "body");
+        assert_eq!(counts.sequences, 1);
+    }
+}
