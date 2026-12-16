@@ -129,3 +129,42 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn argv(items: &[&str]) -> Vec<String> {
+        items.iter().map(|item| item.to_string()).collect()
+    }
+
+    #[test]
+    fn defaults_to_streaming_mode() {
+        match parse_args(&argv(&["log.txt"])) {
+            Ok(Parsed::Run(opts)) => {
+                assert_eq!(opts.path.as_deref(), Some("log.txt"));
+                assert!(!opts.quiet);
+                assert!(!opts.count_only);
+            }
+            _ => panic!("expected run options"),
+        }
+    }
+
+    #[test]
+    fn count_flag_is_recorded() {
+        match parse_args(&argv(&["--count", "-"])) {
+            Ok(Parsed::Run(opts)) => assert!(opts.count_only),
+            _ => panic!("expected run options"),
+        }
+    }
+
+    #[test]
+    fn rejects_unknown_flags() {
+        assert!(parse_args(&argv(&["--nope", "log.txt"])).is_err());
+    }
+
+    #[test]
+    fn help_short_circuits_parsing() {
+        assert!(matches!(parse_args(&argv(&["--help"])), Ok(Parsed::Help)));
+    }
+}
